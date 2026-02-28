@@ -15,7 +15,7 @@ const app = express();
 
 app.use(cors({
   origin: [
-    https://authentication-alpha-seven.vercel.app/, 
+    "https://authentication-alpha-seven.vercel.app", 
   ],
   credentials: true,
 }));
