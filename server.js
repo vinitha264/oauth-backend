@@ -1,5 +1,3 @@
-
-
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
@@ -13,10 +11,9 @@ connectDB();
 
 const app = express();
 
+// ✅ CORS FIX (Use CLIENT_URL from .env)
 app.use(cors({
-  origin: [
-    "https://authentication-alpha-seven.vercel.app", 
-  ],
+  origin: process.env.CLIENT_URL,
   credentials: true,
 }));
 
@@ -30,8 +27,8 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: true,          // always true for Render + Vercel
+    sameSite: "none",      // required for cross-site cookies
     maxAge: 24 * 60 * 60 * 1000,
   }
 }));
@@ -43,7 +40,7 @@ app.use(passport.session());
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/user", require("./routes/user"));
 
-// ✅ Root Route (So Render won't show default page)
+// ✅ Root Route
 app.get("/", (req, res) => {
   res.send("Backend is running successfully 🚀");
 });
