@@ -1,21 +1,21 @@
 const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const User = require("../models/User");
-
+console.log("GOOGLE CLIENT ID FROM SERVER:", process.env.GOOGLE_CLIENT_ID);
 passport.use(
     new GoogleStrategy(
         {
             clientID: process.env.GOOGLE_CLIENT_ID,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-            callbackURL: "http://localhost:5000/api/auth/google/callback",
+            callbackURL: "https://oauth-backend-2-fm7v.onrender.com/api/auth/google/callback",
         },
         async (accessToken, refreshToken, profile, done) => {
             try {
-                
+
                 let user = await User.findOne({ googleId: profile.id });
 
                 if (!user) {
-                  
+
                     user = await User.create({
                         googleId: profile.id,
                         name: profile.displayName || "",
@@ -23,7 +23,7 @@ passport.use(
                         photo: profile.photos?.[0]?.value || "",
                     });
                 } else {
-    
+
                     let updated = false;
 
                     if (user.name !== profile.displayName) {

@@ -7,31 +7,38 @@ const passport = require("passport");
 dotenv.config();
 require("./config/passport");
 const connectDB = require("./config/db");
+
 connectDB();
 
 const app = express();
 
-// ✅ CORS FIX (Use CLIENT_URL from .env)
-app.use(cors({
-  origin: process.env.CLIENT_URL,
-  credentials: true,
-}));
+// ✅ Trust proxy (VERY IMPORTANT for Render)
+app.set("trust proxy", 1);
+
+// ✅ CORS Configuration (Frontend URL ONLY)
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL, // frontend URL from env
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 
-app.set("trust proxy", 1);
-
-app.use(session({
-  secret: process.env.SESSION_SECRET || "secretkey",
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    secure: true,          // always true for Render + Vercel
-    sameSite: "none",      // required for cross-site cookies
-    maxAge: 24 * 60 * 60 * 1000,
-  }
-}));
+// ✅ Session Configuration
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "secretkey",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: true,      // REQUIRED for HTTPS (Render)
+      sameSite: "none",  // REQUIRED for cross-site cookies
+      maxAge: 24 * 60 * 60 * 1000,
+    },
+  })
+);
 
 app.use(passport.initialize());
 app.use(passport.session());
@@ -50,4 +57,7 @@ app.get("/test", (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
