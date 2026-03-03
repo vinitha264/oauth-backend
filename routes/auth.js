@@ -1,15 +1,21 @@
+// routes/auth.js
 const router = require("express").Router();
 const passport = require("passport");
 
-
+// ============================
+// 🔵 GOOGLE LOGIN
+// ============================
 router.get(
     "/google",
     passport.authenticate("google", {
         scope: ["profile", "email"],
-        prompt: "select_account", 
+        prompt: "select_account",
     })
 );
 
+// ============================
+// 🟢 GOOGLE CALLBACK
+// ============================
 router.get(
     "/google/callback",
     passport.authenticate("google", {
@@ -17,27 +23,39 @@ router.get(
         session: true,
     }),
     (req, res) => {
-        console.log("User after login:", req.user);
-        // Redirect to frontend dashboard
+        // ✅ After successful login → go to dashboard
         res.redirect("http://localhost:5173/dashboard");
     }
 );
 
-router.get("/logout", (req, res) => {
-    req.logout(err => {
+// ============================
+// 🔴 LOGOUT
+// ============================
+// ============================
+// 🔴 LOGOUT
+// ============================
+router.get("/logout", (req, res, next) => {
+    req.logout(function (err) {
         if (err) {
-            console.log("Logout error:", err);
-            return res.status(500).send("Logout failed");
+            console.error("Logout error:", err);
+            return next(err);
         }
 
-        req.session.destroy(err => {
+        // destroy session completely
+        req.session.destroy((err) => {
             if (err) {
-                console.log("Session destroy error:", err);
-                return res.status(500).send("Logout failed");
+                console.error("Session destroy error:", err);
             }
 
-            res.clearCookie("connect.sid", { path: "/", httpOnly: true, sameSite: "lax" });
+            // clear cookie properly
+            res.clearCookie("connect.sid", {
+                path: "/",
+                httpOnly: true,
+                sameSite: "none",
+                secure: true, // keep true if using HTTPS (Render/Vercel)
+            });
 
+            // redirect to frontend login page
             res.redirect("http://localhost:5173/login");
         });
     });

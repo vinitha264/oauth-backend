@@ -1,51 +1,58 @@
+// config/passport.js
 const passport = require("passport");
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const User = require("../models/User");
-console.log("GOOGLE CLIENT ID FROM SERVER:", process.env.GOOGLE_CLIENT_ID);
+
+if (
+    !process.env.GOOGLE_CLIENT_ID ||
+    !process.env.GOOGLE_CLIENT_SECRET ||
+    !process.env.GOOGLE_CALLBACK_URL
+) {
+    console.error("❌ Missing Google OAuth environment variables in .env");
+    process.exit(1);
+}
+
 passport.use(
     new GoogleStrategy(
         {
             clientID: process.env.GOOGLE_CLIENT_ID,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-            callbackURL: "https://oauth-backend-2-fm7v.onrender.com/api/auth/google/callback",
+            callbackURL: process.env.GOOGLE_CALLBACK_URL,
+            scope: ["profile", "email"], // ✅ Force email scope
         },
         async (accessToken, refreshToken, profile, done) => {
             try {
+                // ✅ Extract data safely
+                const googleId = profile.id;
+                const name = profile.displayName || "";
+                const email = profile.emails?.[0]?.value || "";
+                const photo = profile.photos?.[0]?.value || "";
 
-                let user = await User.findOne({ googleId: profile.id });
+                if (!email) {
+                    console.log("⚠️ No email received from Google");
+                }
+
+                let user = await User.findOne({ googleId });
 
                 if (!user) {
-
+                    // ✅ Create new user
                     user = await User.create({
-                        googleId: profile.id,
-                        name: profile.displayName || "",
-                        email: profile.emails?.[0]?.value || "",
-                        photo: profile.photos?.[0]?.value || "",
+                        googleId,
+                        name,
+                        email,
+                        photo,
                     });
                 } else {
-
-                    let updated = false;
-
-                    if (user.name !== profile.displayName) {
-                        user.name = profile.displayName || "";
-                        updated = true;
-                    }
-                    if (user.email !== profile.emails?.[0]?.value) {
-                        user.email = profile.emails?.[0]?.value || "";
-                        updated = true;
-                    }
-                    if (user.photo !== profile.photos?.[0]?.value) {
-                        user.photo = profile.photos?.[0]?.value || "";
-                        updated = true;
-                    }
-
-                    if (updated) await user.save();
+                    // ✅ Update only if changed
+                    user.name = name;
+                    user.email = email;
+                    user.photo = photo;
+                    await user.save();
                 }
 
                 return done(null, user);
-
             } catch (error) {
-                console.error("Google Auth Error:", error);
+                console.error("❌ Google Auth Error:", error);
                 return done(error, null);
             }
         }
@@ -53,7 +60,7 @@ passport.use(
 );
 
 passport.serializeUser((user, done) => {
-    done(null, user.id);
+    done(null, user._id); // ✅ use MongoDB _id
 });
 
 passport.deserializeUser(async (id, done) => {
@@ -64,3 +71,5 @@ passport.deserializeUser(async (id, done) => {
         done(error, null);
     }
 });
+
+module.exports = passport;
